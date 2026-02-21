@@ -47,15 +47,35 @@ Create a GCC commit checkpoint for the current branch.
    Include: files changed, functions added, bugs fixed, approach taken, and why.]
    ```
 
-6. **Update roadmap (optional)**
+6. **Update metadata.yaml**
+   - Read `$CLAUDE_PROJECT_DIR/.GCC/branches/BRANCH/metadata.yaml`
+   - Collect current project state via Bash:
+     ```bash
+     # Directory structure (2 levels, excluding noise)
+     find "$CLAUDE_PROJECT_DIR" -maxdepth 2 \
+       -not -path "*/node_modules/*" \
+       -not -path "*/.git/*" \
+       -not -path "*/.GCC/*" \
+       -not -path "*/.next/*" \
+       -not -path "*/dist/*" \
+       -not -path "*/.expo/*"
+     ```
+   - Read `package.json` (if present) for `dependencies` and `devDependencies`
+   - Read `.env.local` or `.env` — extract **key names only**, never values
+   - Rewrite `metadata.yaml` with updated fields:
+     - `file_structure`: list of important files/dirs from the find output
+     - `env_config`: object of `KEY: "<set>"` pairs (never expose values)
+     - `dependencies`: list of `name@version` strings from package.json
+
+7. **Update roadmap (optional)**
    - Ask: "Should I update main.md with any completed milestones? (yes/no)"
    - If yes, read `main.md`, mark relevant milestones with ✅, update "Active Branch" if changed, rewrite the file
 
-7. **Update the Stop hook sentinel** — run this via Bash so the Stop hook knows a commit just happened:
+8. **Update the Stop hook sentinel** — run this via Bash so the Stop hook knows a commit just happened:
    ```bash
    wc -l < "$CLAUDE_PROJECT_DIR/.GCC/branches/$(cat $CLAUDE_PROJECT_DIR/.GCC/current_branch)/log.md" | tr -d ' ' > "$CLAUDE_PROJECT_DIR/.GCC/.last_commit_line"
    ```
 
-8. **Confirm**:
+9. **Confirm**:
    "✓ Committed: '[summary]' to branch `[branch]`
    Run /gcc-context to review your full history."

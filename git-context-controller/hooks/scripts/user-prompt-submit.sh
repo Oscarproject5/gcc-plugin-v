@@ -29,20 +29,45 @@ if [ ! -f "$LOG_FILE" ]; then
     echo "" >> "$LOG_FILE"
 fi
 
-# Extract user prompt (truncate to 800 chars)
-if command -v jq &>/dev/null; then
-    USER_PROMPT=$(echo "$INPUT" | jq -r '.user_prompt // ""' 2>/dev/null | cut -c1-800 || echo "")
-elif command -v python3 &>/dev/null; then
-    USER_PROMPT=$(echo "$INPUT" | python3 -c "
+USER_PROMPT=""
+
+# Parse JSON with the first available tool
+if command -v jq &>/dev/null 2>&1; then
+    USER_PROMPT=$(printf '%s' "$INPUT" | jq -r '.user_prompt // ""' 2>/dev/null | cut -c1-800 || echo "")
+
+elif command -v node &>/dev/null 2>&1; then
+    USER_PROMPT=$(printf '%s' "$INPUT" | node -e "
+let d = '';
+process.stdin.on('data', c => d += c);
+process.stdin.on('end', () => {
+  try {
+    const o = JSON.parse(d);
+    process.stdout.write((o.user_prompt || '').slice(0, 800));
+  } catch(e) {
+    process.stdout.write('');
+  }
+});
+" 2>/dev/null || echo "")
+
+elif command -v python3 &>/dev/null 2>&1; then
+    USER_PROMPT=$(printf '%s' "$INPUT" | python3 -c "
 import sys, json
 try:
-    d = json.load(sys.stdin)
-    print(d.get('user_prompt', '')[:800])
+    d = json.loads(sys.stdin.read())
+    print(d.get('user_prompt', '')[:800], end='')
 except:
-    print('')
+    print('', end='')
 " 2>/dev/null || echo "")
-else
-    USER_PROMPT=""
+
+elif command -v python &>/dev/null 2>&1; then
+    USER_PROMPT=$(printf '%s' "$INPUT" | python -c "
+import sys, json
+try:
+    d = json.loads(sys.stdin.read())
+    print(d.get('user_prompt', '')[:800], end='')
+except:
+    print('', end='')
+" 2>/dev/null || echo "")
 fi
 
 # Skip empty prompts
@@ -56,7 +81,7 @@ TIMESTAMP=$(date -u +"%H:%M:%S" 2>/dev/null || date)
 cat >> "$LOG_FILE" <<EOF
 
 ---
-### 👤 User [$TIMESTAMP]
+### User [$TIMESTAMP]
 $USER_PROMPT
 
 EOF

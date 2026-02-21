@@ -37,19 +37,31 @@ fi
 PRESERVED="$PRESERVED
 Use /gcc-context for full history. Use /gcc-commit to checkpoint progress."
 
-# Output JSON with systemMessage (survives compaction)
-if command -v jq &>/dev/null; then
+# Output JSON with systemMessage — try parsers in order
+if command -v jq &>/dev/null 2>&1; then
     jq -n --arg msg "$PRESERVED" '{"systemMessage": $msg}'
-elif command -v python3 &>/dev/null; then
+
+elif command -v node &>/dev/null 2>&1; then
+    node -e "process.stdout.write(JSON.stringify({systemMessage: process.argv[1]}))" "$PRESERVED"
+
+elif command -v python3 &>/dev/null 2>&1; then
     python3 -c "
 import sys, json
 msg = sys.argv[1]
 print(json.dumps({'systemMessage': msg}))
 " "$PRESERVED"
+
+elif command -v python &>/dev/null 2>&1; then
+    python -c "
+import sys, json
+msg = sys.argv[1]
+print(json.dumps({'systemMessage': msg}))
+" "$PRESERVED"
+
 else
-    # Fallback: escape manually
-    ESCAPED=$(echo "$PRESERVED" | sed 's/\\/\\\\/g; s/"/\\"/g; s/$/\\n/' | tr -d '\n')
-    echo "{\"systemMessage\": \"$ESCAPED\"}"
+    # Last-resort: manual escape (fragile but better than silence)
+    ESCAPED=$(printf '%s' "$PRESERVED" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{printf "%s\\n", $0}' | tr -d '\n')
+    printf '{"systemMessage": "%s"}' "$ESCAPED"
 fi
 
 exit 0
