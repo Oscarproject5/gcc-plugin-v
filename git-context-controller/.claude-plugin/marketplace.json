@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "gcc-local",
+  "description": "Local marketplace for Git Context Controller plugin",
+  "owner": {
+    "name": "GCC Plugin"
+  },
+  "plugins": [
+    {
+      "name": "git-context-controller",
+      "version": "0.1.0",
+      "description": "Git-inspired versioned memory for Claude Code agents. Implements COMMIT, BRANCH, MERGE, and CONTEXT operations so Claude never loses context across sessions.",
+      "author": {
+        "name": "GCC Plugin"
+      },
+      "source": ".",
+      "category": "productivity"
+    }
+  ]
+}

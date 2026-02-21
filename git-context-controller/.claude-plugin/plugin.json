@@ -1,0 +1,9 @@
+{
+  "name": "git-context-controller",
+  "version": "0.1.0",
+  "description": "Git-inspired versioned memory for Claude Code agents. Implements COMMIT, BRANCH, MERGE, and CONTEXT operations so Claude never loses context across sessions.",
+  "author": {
+    "name": "GCC Plugin"
+  },
+  "keywords": ["memory", "context", "versioning", "long-horizon", "sessions", "persistence"]
+}
